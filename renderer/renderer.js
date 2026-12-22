@@ -2704,3 +2704,32 @@ document.addEventListener("keydown", (e) => {
 });
 
 init().catch(() => {});
+
+(()=>{
+  const d=document.createElement('dialog');
+  d.id='importProgress';
+  d.setAttribute('aria-labelledby','importProgressTitle');
+  d.innerHTML='<header>ADD MOD</header><h2 id="importProgressTitle"></h2><strong></strong><progress max="100"></progress><div class="readout"><span></span><b></b></div><p></p><footer><button class="btn btn-small" type="button">Cancel import</button></footer>';
+  document.body.append(d);
+  const el=s=>d.querySelector(s);
+  const bar=el('progress'),btn=el('button');
+  let stopping=false;
+  btn.onclick=()=>{stopping=true;btn.disabled=true;el('h2').textContent='Cancelling import';window.modManagerApi.cancelImport();};
+  d.oncancel=e=>{e.preventDefault();if(!btn.disabled)btn.click();};
+  window.modManagerApi.onImportProgress(v=>{
+    if(v.done){if(d.open)d.close();return;}
+    if(!d.open){stopping=false;d.showModal();}
+    if(stopping&&!v.locked)return;
+    el('h2').textContent=v.phase;
+    el('strong').textContent=v.archive;
+    btn.disabled=!!v.locked;
+    btn.hidden=!!v.locked;
+    if(v.total){
+      bar.value=v.locked?100:Math.min(99,Math.floor(100*v.bytes/v.total));
+      el('b').textContent=bar.value+'%';
+    }else{bar.removeAttribute('value');el('b').textContent='';}
+    el('span').textContent=v.count?'File '+v.index.toLocaleString()+' of '+v.count.toLocaleString()+'  ·  '+(v.bytes/1048576).toFixed(1)+' / '+(v.total/1048576).toFixed(1)+' MB':'';
+    el('p').textContent=(v.name||'').replace(/^z{10,}_/,'…_');
+    el('p').title=v.name||'';
+  });
+})();
