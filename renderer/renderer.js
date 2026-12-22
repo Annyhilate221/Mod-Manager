@@ -2733,3 +2733,14 @@ init().catch(() => {});
     el('p').title=v.name||'';
   });
 })();
+
+;(() => {
+  for (const [quickId, originalId] of [['quickRefreshBtn','refreshModsBtn'],['quickFolderBtn','openModsFolderBtn']]) {
+    const quick=document.getElementById(quickId), original=document.getElementById(originalId);
+    if (!quick || !original) continue;
+    const sync=()=>{quick.disabled=original.disabled;};
+    quick.addEventListener('click',()=>{if(!original.disabled) original.click();});
+    new MutationObserver(sync).observe(original,{attributes:true,attributeFilter:['disabled']});
+    sync();
+  }
+})();

@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Menu, ipcMain } = require("electron");
 
 app.setName("Jujutsu Kaisen Cursed Clash Mod Manager");
+app.setAppUserModelId("com.jjkcc.modmanager");
 app.disableHardwareAcceleration();
 
 const path = require("path");
@@ -55,13 +56,13 @@ function forwardModFiles(files) {
 function createWindow() {
   rendererReady = false;
   const win = new BrowserWindow({
-    title: "Jujutsu Kaisen Cursed Clash Mod Manager",
+    title: "JJK CC Mod Manager",
     width: 1080,
     height: 780,
     minWidth: 880,
     minHeight: 620,
     backgroundColor: "#0c0e15",
-    icon: path.join(__dirname, "renderer", "assets", "icon.png"),
+    icon: path.join(__dirname, "renderer", "assets", "icon.ico"),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
