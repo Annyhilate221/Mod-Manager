@@ -2,6 +2,13 @@
 
 All notable changes to the JJK CC Mod Manager since `0.2.0`.
 
+## [Unreleased]
+
+- **Importing a mod shows progress and can be cancelled.** Files are checked against the zip's CRCs and extracted to a staging folder first, so a failed or cancelled import leaves the installed copy alone.
+- **Extras for the Shibuya Character Pack.** Its loader, helper plugin and UE4SS scripts are now installed, verified and removed by the manager instead of by .bat/.ps1 files. Every file is checked against the pack's SHA-256 manifest, replaced files are backed up in `SixPack_Backups`, and removal restores them.
+- Bundled requirements can ship as plain folders instead of zips.
+- Refresh and Open mods folder are also available as toolbar buttons.
+
 ## [0.4.0] — 2026-11-22
 
 ### Mod merging and install
