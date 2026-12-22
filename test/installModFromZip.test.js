@@ -61,3 +61,45 @@ test("a cancelled or damaged import keeps the installed mod and leaves no stagin
   assert.equal(await read("MyMod/assets/data.bin"), "one");
   assert.deepEqual(await fs.readdir(modsFolder), ["MyMod"]);
 });
+
+function lockRenames(t, times, matches) {
+  const real = fs.rename;
+  const state = { blocked: 0 };
+  t.mock.method(fs, "rename", async (from, to) => {
+    if (matches(from, to) && state.blocked < times) {
+      state.blocked++;
+      throw Object.assign(new Error("EPERM: operation not permitted, rename"), { code: "EPERM" });
+    }
+    return real(from, to);
+  });
+  return state;
+}
+const isNewFolder = (from) => path.basename(from) === "new";
+
+test("waits for a briefly locked folder", async (t) => {
+  const { modsFolder, makeZip, read } = await fixture(t);
+  const state = lockRenames(t, 2, isNewFolder);
+  await installModFromZip(await makeZip("a.zip", "1.0.0", "one"), modsFolder, { retryDelays: [1, 1, 1] });
+  assert.equal(state.blocked, 2);
+  assert.equal(await read("MyMod/assets/data.bin"), "one");
+  assert.deepEqual(await fs.readdir(modsFolder), ["MyMod"]);
+});
+
+test("copies the new version when its folder stays locked", async (t) => {
+  const { modsFolder, makeZip, read } = await fixture(t);
+  await installModFromZip(await makeZip("a.zip", "1.0.0", "one"), modsFolder);
+  lockRenames(t, Infinity, isNewFolder);
+  const result = await installModFromZip(await makeZip("b.zip", "1.1.0", "two"), modsFolder, { retryDelays: [1] });
+  assert.equal(result.action, "updated");
+  assert.equal(await read("MyMod/assets/data.bin"), "two");
+  assert.deepEqual(await fs.readdir(modsFolder), ["MyMod"]);
+});
+
+test("keeps the installed version when it is locked", async (t) => {
+  const { modsFolder, makeZip, read } = await fixture(t);
+  await installModFromZip(await makeZip("a.zip", "1.0.0", "one"), modsFolder);
+  lockRenames(t, Infinity, (from) => path.basename(from) === "MyMod");
+  await assert.rejects(installModFromZip(await makeZip("b.zip", "1.1.0", "two"), modsFolder, { retryDelays: [1] }), { code: "EPERM" });
+  assert.equal(await read("MyMod/assets/data.bin"), "one");
+  assert.deepEqual(await fs.readdir(modsFolder), ["MyMod"]);
+});
