@@ -924,6 +924,12 @@ function buildToolsMenu(mod) {
     }
   });
 
+  if (mod.hasExtras) {
+    addItem("Install Extras", "⬇", async () => runExtrasTool(mod, false), !mod.enabled);
+    addItem("Uninstall Extras", "×", async () => removeExtrasTool(mod));
+    addItem("Verify Extras", "✓", async () => runExtrasTool(mod, true));
+  }
+
   addItem("Copy mod path", "⧉", async () => {
     try {
       await navigator.clipboard.writeText(mod.fullPath);
@@ -2523,14 +2529,14 @@ packageAllBtn?.addEventListener("click", () => runInstall());
  * Runs the install (or, with no enabled mods, the removal) build.
  * Resolves true when it succeeded.
  */
-async function runInstall() {
+async function runInstall({ skipRemovalConfirmation = false } = {}) {
   if (!currentModsFolder || packagingBusy) return false;
   const removingAll = allMods.filter((m) => m.enabled).length === 0;
-  if (removingAll) {
+  if (removingAll && !skipRemovalConfirmation) {
     const choice = await askChoice({
       title: "Remove installed mods?",
       text:
-        "No mods are enabled, so this removes every mod file this manager installed into the game (Content/Paks/~mods and scripts/). " +
+        "No mods are enabled, so this removes every mod file this manager installed into the game, including tracked Extras. " +
         "Files you placed there yourself are left alone. Your mod library is not touched.",
       buttons: [
         { id: "cancel", label: "Cancel", className: "btn-ghost" },
@@ -2566,7 +2572,7 @@ async function runInstall() {
     if (removingAll) {
       toastSuccess("Mods removed", "Files this manager installed were removed from the game. Other files were left alone.");
     } else {
-      toastSuccess("Mods installed", "Enabled mods were merged and installed into the game. You're ready to play!");
+      toastSuccess("Mods installed", output.extras ? "Enabled mods and their Extras were applied. Verify Extras is available from Tools." : "Enabled mods were merged and installed into the game. You're ready to play!");
     }
   } catch (error) {
     appendPackageLog(`[error] ${error.message}`);
@@ -2583,6 +2589,67 @@ async function runInstall() {
     await refreshInstallStatus();
   }
   return succeeded;
+}
+
+async function removeExtrasTool(mod) {
+  if (packagingBusy) return;
+  const choice = await askChoice({
+    title: `Uninstall Extras for ${mod.title}?`,
+    text: "This disables the pack, applies the enabled mod list, removes its deployed files and restores tracked Extras backups. Other pending enabled-mod changes will also be applied. Close the game first.",
+    buttons: [
+      { id: "cancel", label: "Cancel", className: "btn-ghost" },
+      { id: "remove", label: "Disable and uninstall", className: "btn-danger" },
+    ],
+  });
+  if (choice !== "remove") return;
+  try {
+    if (mod.enabled) await window.modManagerApi.setModEnabled(mod.id, false);
+    applyState(await window.modManagerApi.refreshMods());
+    await runInstall({ skipRemovalConfirmation: true });
+  } catch (error) {
+    toastError("Could not uninstall Extras", error.message);
+  }
+}
+
+/** Individual Extras repair/read-only verification uses the same progress UI. */
+async function runExtrasTool(mod, verify) {
+  if (packagingBusy) return;
+  packagingBusy = true;
+  packageModalCanClose = false;
+  if (closePackageModalBtn) closePackageModalBtn.disabled = true;
+  if (packageConsoleEl) packageConsoleEl.textContent = "";
+  setPackageModalTitle(`${verify ? "Verify Extras" : "Install Extras"} — ${mod.title}`);
+  setPackageProgress(0, verify ? "Checking installation" : "Installing Extras");
+  appendPackageLog(`[info] ${verify ? "Checking" : "Applying"} Extras for ${mod.title}…`);
+  setPackageModalOpen(true);
+  updatePackageAllButton();
+  if (installModBtn) installModBtn.disabled = true;
+  try {
+    const result = await (verify ? window.modManagerApi.verifyModExtras(mod.fullPath) : window.modManagerApi.installModExtras(mod.fullPath));
+    for (const message of result?.messages || []) appendPackageLog(typeof message === "string" ? message : (message.message || JSON.stringify(message)));
+    if (result?.message) appendPackageLog(result.message);
+    if (result?.status === "needs-launch") {
+      setPackageProgress(100, "Files verified — launch game to complete check");
+      toastInfo("Files verified", result.message || "Run the game to the title screen and verify again.");
+    } else if (result?.ok === false || result?.status === "not-ready") {
+      setPackageProgress(100, "Installation needs attention");
+      toastError("Installation needs attention", result?.message || "Review the verification details.");
+    } else {
+      setPackageProgress(100, verify ? "Installation verified" : "Extras installed");
+      toastSuccess(verify ? "Installation verified" : "Extras installed", result?.message || mod.title);
+    }
+  } catch (error) {
+    appendPackageLog(`[error] ${error.message}`);
+    toastError(verify ? "Verification failed" : "Extras install failed", error.message);
+  } finally {
+    packagingBusy = false;
+    packageModalCanClose = true;
+    if (closePackageModalBtn) closePackageModalBtn.disabled = false;
+    if (installModBtn) installModBtn.disabled = !currentModsFolder;
+    updatePackageAllButton();
+    processPendingOpenFiles();
+    await refreshInstallStatus();
+  }
 }
 
 setUnpackedAssetsPathBtn?.addEventListener("click", async () => {

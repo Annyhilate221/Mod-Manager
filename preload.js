@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld("modManagerApi", {
   setUnpackedAssetsPath: () => ipcRenderer.invoke("set-unpacked-assets-path"),
   clearUnpackedAssetsPath: () => ipcRenderer.invoke("clear-unpacked-assets-path"),
   packageAllMods: (modsFolder) => ipcRenderer.invoke("package-all-mods", modsFolder),
+  installModExtras: (modFolderPath) => ipcRenderer.invoke("install-mod-extras", modFolderPath),
+  verifyModExtras: (modFolderPath) => ipcRenderer.invoke("verify-mod-extras", modFolderPath),
   installModFromZip: () => ipcRenderer.invoke("install-mod-from-zip"),
   installModFromFile: (filePath, options) => ipcRenderer.invoke("install-mod-from-file", filePath, options),
   previewModFile: (filePath) => ipcRenderer.invoke("preview-mod-file", filePath),
