@@ -1,6 +1,8 @@
 const { app, BrowserWindow, Menu, ipcMain } = require("electron");
 
 app.setName("Jujutsu Kaisen Cursed Clash Mod Manager");
+// Matches build.appId so Windows groups the window with its taskbar shortcut.
+app.setAppUserModelId("com.jjkcc.modmanager");
 app.disableHardwareAcceleration();
 
 const path = require("path");
@@ -61,7 +63,7 @@ function createWindow() {
     minWidth: 880,
     minHeight: 620,
     backgroundColor: "#0c0e15",
-    icon: path.join(__dirname, "renderer", "assets", "icon.png"),
+    icon: path.join(__dirname, "renderer", "assets", "icon.ico"),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,

@@ -2317,6 +2317,21 @@ openModsFolderBtn?.addEventListener("click", async () => {
   }
 });
 
+/** Makes a toolbar button act as a shortcut for a menu item, including its disabled state. */
+function linkToolbarShortcut(shortcutId, menuItem) {
+  const shortcut = $(shortcutId);
+  if (!shortcut || !menuItem) return;
+  const syncDisabled = () => {
+    shortcut.disabled = menuItem.disabled;
+  };
+  shortcut.addEventListener("click", () => menuItem.click());
+  new MutationObserver(syncDisabled).observe(menuItem, { attributes: true, attributeFilter: ["disabled"] });
+  syncDisabled();
+}
+
+linkToolbarShortcut("quickRefreshBtn", refreshModsBtn);
+linkToolbarShortcut("quickFolderBtn", openModsFolderBtn);
+
 /* Files opened via OS association (.jjkmod double-click) wait here until ready. */
 let appReady = false;
 let addModBusy = false;

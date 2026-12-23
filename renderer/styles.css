@@ -247,6 +247,8 @@ img.brand-logo {
 }
 
 .toolbar-left { display: flex; align-items: center; gap: 9px; }
+.library-quick-actions { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; }
+.library-quick-actions .btn { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; }
 .mods-heading { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: 0.01em; }
 .count-badge {
   font-size: 11px;

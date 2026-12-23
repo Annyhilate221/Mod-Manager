@@ -2,6 +2,12 @@
 
 All notable changes to the JJK CC Mod Manager since `0.2.0`.
 
+## [Unreleased]
+
+- Bundled requirements can ship as plain folders instead of zips.
+- Refresh and Open mods folder are also available as toolbar buttons.
+- Clearer settings icon, and the window uses the Windows `.ico` icon and app ID.
+
 ## [0.4.0] — 2026-11-22
 
 ### Mod merging and install
