@@ -21,6 +21,12 @@ contextBridge.exposeInMainWorld("modManagerApi", {
     ipcRenderer.on("open-mod-file", handler);
     return () => ipcRenderer.removeListener("open-mod-file", handler);
   },
+  cancelImport: () => ipcRenderer.send("stop-import"),
+  onImportProgress: (callback) => {
+    const handler = (_, payload) => callback(payload);
+    ipcRenderer.on("import-progress", handler);
+    return () => ipcRenderer.removeListener("import-progress", handler);
+  },
   onPackageProgress: (callback) => {
     const handler = (_, payload) => callback(payload);
     ipcRenderer.on("package-progress", handler);

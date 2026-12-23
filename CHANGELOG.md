@@ -2,6 +2,10 @@
 
 All notable changes to the JJK CC Mod Manager since `0.2.0`.
 
+## [Unreleased]
+
+- **Importing a mod shows progress and can be cancelled.** Files are checked against the zip's CRCs and extracted to a staging folder first, so a failed or cancelled import leaves the installed copy alone. If Windows still has the new files locked (usually an antivirus scan), the manager waits and retries.
+
 ## [0.4.0] — 2026-11-22
 
 ### Mod merging and install

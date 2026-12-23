@@ -2703,4 +2703,77 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+/* ── Import progress ────────────────────────────────────── */
+
+const formatMegabytes = (bytes) => (bytes / (1024 * 1024)).toFixed(1);
+
+function setupImportProgressDialog() {
+  const dialog = document.createElement("dialog");
+  dialog.id = "importProgress";
+  dialog.setAttribute("aria-labelledby", "importProgressTitle");
+  dialog.innerHTML = `
+    <header>ADD MOD</header>
+    <h2 id="importProgressTitle"></h2>
+    <strong></strong>
+    <progress max="100"></progress>
+    <div class="readout"><span></span><b></b></div>
+    <p></p>
+    <footer><button class="btn btn-small" type="button">Cancel import</button></footer>`;
+  document.body.append(dialog);
+
+  const titleEl = dialog.querySelector("h2");
+  const archiveEl = dialog.querySelector("strong");
+  const progressEl = dialog.querySelector("progress");
+  const countEl = dialog.querySelector("span");
+  const percentEl = dialog.querySelector("b");
+  const fileEl = dialog.querySelector("p");
+  const cancelBtn = dialog.querySelector("button");
+  let cancelling = false;
+
+  cancelBtn.addEventListener("click", () => {
+    cancelling = true;
+    cancelBtn.disabled = true;
+    titleEl.textContent = "Cancelling import";
+    window.modManagerApi.cancelImport();
+  });
+  // Escape asks to cancel instead of just closing the dialog.
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    if (!cancelBtn.disabled) cancelBtn.click();
+  });
+
+  window.modManagerApi.onImportProgress((progress) => {
+    if (progress.done) {
+      if (dialog.open) dialog.close();
+      return;
+    }
+    if (!dialog.open) {
+      cancelling = false;
+      dialog.showModal();
+    }
+    if (cancelling && !progress.locked) return;
+
+    const locked = Boolean(progress.locked);
+    titleEl.textContent = progress.phase;
+    archiveEl.textContent = progress.archive;
+    cancelBtn.disabled = locked;
+    cancelBtn.hidden = locked;
+    if (progress.total) {
+      progressEl.value = locked ? 100 : Math.min(99, Math.floor((100 * progress.bytes) / progress.total));
+      percentEl.textContent = `${progressEl.value}%`;
+    } else {
+      progressEl.removeAttribute("value");
+      percentEl.textContent = "";
+    }
+    countEl.textContent = progress.count
+      ? `File ${progress.index.toLocaleString()} of ${progress.count.toLocaleString()}  ·  ` +
+        `${formatMegabytes(progress.bytes)} / ${formatMegabytes(progress.total)} MB`
+      : "";
+    // Load-order prefixes such as "zzzzzzzzzzzz_" would push the name out of view.
+    fileEl.textContent = (progress.name || "").replace(/^z{10,}_/, "…_");
+    fileEl.title = progress.name || "";
+  });
+}
+
+setupImportProgressDialog();
 init().catch(() => {});
